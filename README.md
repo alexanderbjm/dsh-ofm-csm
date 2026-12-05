@@ -45,7 +45,7 @@ node test/sandbox-test.mjs                     # end-to-end in a throwaway fake 
 ISCC.exe setup.iss                             # Inno Setup 6 -> dist/OFM-Extras-Setup.exe
 ```
 
-Details: [DOKUMENTASI.md](DOKUMENTASI.md) · [PRD.md](PRD.md) · [ERD.md](ERD.md)
+Details: [DOCUMENTATION.md](DOCUMENTATION.md) · [PRD.md](PRD.md) · [ERD.md](ERD.md)
 
 ## License
 

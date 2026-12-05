@@ -1,6 +1,6 @@
 # OFM Extras: technical documentation
 
-> ID: Installer Windows untuk menambahkan plugin `dst-ofm`, patch OFM (label kesiapan di `/model`, tes dengan prompt nyata) dan combo berperingkat ke dsh-tui. Aman dijalankan ulang; uninstall mengembalikan file asli.
+> Windows installer that adds the `dst-ofm` plugin, an OFM patch (ready labels in `/model`, tests with real prompts) and ranked combos to dsh-tui. Safe to re-run; uninstall restores the original files.
 
 ## Layout
 ```
