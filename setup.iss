@@ -1,0 +1,75 @@
+; OFM Extras for dsh-tui: Inno Setup 6 script. Build: ISCC.exe setup.iss -> dist\OFM-Extras-Setup.exe
+#define AppVersion "1.0.0"
+
+[Setup]
+AppId={{6E2B7C4A-3F1D-4B8E-9C55-0F4D2A7E1B93}
+AppName=OFM Extras for dsh-tui
+AppVersion={#AppVersion}
+AppPublisher=OFM Extras
+DefaultDirName={localappdata}\OFM Extras
+DisableDirPage=yes
+DisableProgramGroupPage=yes
+PrivilegesRequired=lowest
+OutputDir=dist
+OutputBaseFilename=OFM-Extras-Setup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+UninstallDisplayName=OFM Extras for dsh-tui
+InfoBeforeFile=payload\README.txt
+
+[Types]
+Name: "full"; Description: "Everything (recommended)"
+Name: "custom"; Description: "Choose components"; Flags: iscustom
+
+[Components]
+Name: "dstofm"; Description: "dst-ofm plugin: exit-IP settings, /ofm status, /ofm test with real prompts"; Types: full
+Name: "ofmpatch"; Description: "OFM patch: ready labels in /model, real-prompt model tests"; Types: full
+Name: "combos"; Description: "Ranked model combos (recommended, long-context, vision, fast)"; Types: full
+Name: "bun"; Description: "Install Bun if it is missing (downloads from bun.sh)"; Types: full
+
+[Files]
+Source: "payload\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+
+[Run]
+Filename: "{win}\notepad.exe"; Parameters: """{app}\install.log"""; Description: "View what was changed"; Flags: postinstall nowait skipifsilent
+
+[UninstallRun]
+Filename: "{cmd}"; Parameters: "/c node ""{app}\install.mjs"" --uninstall --components=dst-ofm,ofm-patch --log=""{tmp}\ofmx-uninstall.log"""; Flags: runhidden waituntilterminated; RunOnceId: "OfmxUninstall"
+
+[Code]
+function NodeAvailable: Boolean;
+var Code: Integer;
+begin
+  Result := Exec(ExpandConstant('{cmd}'), '/c node --version', '', SW_HIDE, ewWaitUntilTerminated, Code) and (Code = 0);
+end;
+
+function InitializeSetup: Boolean;
+begin
+  Result := NodeAvailable;
+  if not Result then
+    SuppressibleMsgBox('Node.js was not found. dsh-tui needs Node.js, so install dsh-tui (and Node.js) first, then run this setup again.', mbCriticalError, MB_OK, IDOK);
+end;
+
+function SelectedComponents: String;
+begin
+  Result := '';
+  if WizardIsComponentSelected('dstofm') then Result := Result + 'dst-ofm,';
+  if WizardIsComponentSelected('ofmpatch') then Result := Result + 'ofm-patch,';
+  if WizardIsComponentSelected('combos') then Result := Result + 'combos,';
+  if WizardIsComponentSelected('bun') then Result := Result + 'bun,';
+  if Result <> '' then SetLength(Result, Length(Result) - 1);
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var Code: Integer; Params: String;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  if SelectedComponents = '' then Exit;
+  WizardForm.StatusLabel.Caption := 'Applying changes to dsh-tui...';
+  Params := '/c node "' + ExpandConstant('{app}\install.mjs') + '" --components=' + SelectedComponents + ' --log="' + ExpandConstant('{app}\install.log') + '"';
+  if not Exec(ExpandConstant('{cmd}'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then
+    SuppressibleMsgBox('Could not start the installer step (node).', mbError, MB_OK, IDOK)
+  else if Code <> 0 then
+    SuppressibleMsgBox('Some parts could not be applied and were left unchanged. See the log on the next page.', mbInformation, MB_OK, IDOK);
+end;

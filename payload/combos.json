@@ -1,0 +1,59 @@
+[
+ {
+  "id": "combo:recommended-free",
+  "name": "推荐免费组 (ranked)",
+  "models": [
+   "deepseek-v4.1-flash-free",
+   "baidu/ernie-5.5-flash-preview:free",
+   "mimo-v2.6-flash-free",
+   "nvidia/nemotron-3.5-super-vl:free",
+   "big-pickle",
+   "kilo-auto/free",
+   "openrouter/free"
+  ],
+  "strategy": "fallback",
+  "stickyLimit": 1,
+  "enabled": true
+ },
+ {
+  "id": "combo:long-context",
+  "name": "Long context (~1M)",
+  "models": [
+   "baidu/ernie-5.5-flash-preview:free",
+   "mimo-v2.6-flash-free",
+   "nvidia/nemotron-3.5-super-vl:free",
+   "nemotron-3.5-super-vl-free",
+   "stealth/tinsel-alpha",
+   "hy4-flash-free"
+  ],
+  "strategy": "fallback",
+  "stickyLimit": 1,
+  "enabled": true
+ },
+ {
+  "id": "combo:vision",
+  "name": "Vision",
+  "models": [
+   "nvidia/nemotron-3.5-super-vl:free",
+   "nemotron-3.5-super-vl-free",
+   "stealth/tinsel-alpha",
+   "particle-ai/particle-1:free"
+  ],
+  "strategy": "fallback",
+  "stickyLimit": 1,
+  "enabled": true
+ },
+ {
+  "id": "combo:fast",
+  "name": "Fast (spread load)",
+  "models": [
+   "nvidia/nemotron-3.5-lightning:free",
+   "nemotron-3.5-lightning-free",
+   "reflection/beam-contributor",
+   "kilo-auto/free"
+  ],
+  "strategy": "round-robin",
+  "stickyLimit": 3,
+  "enabled": true
+ }
+]

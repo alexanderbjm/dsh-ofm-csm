@@ -1,0 +1,4 @@
+- insert:
+    - id: dst-ofm
+      name: dst-ofm
+      config: {}
