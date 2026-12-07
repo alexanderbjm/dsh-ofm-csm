@@ -1,5 +1,5 @@
 ; OFM Extras for dsh-tui: Inno Setup 6 script. Build: ISCC.exe setup.iss -> dist\OFM-Extras-Setup.exe
-#define AppVersion "1.0.0"
+#define AppVersion "1.0.1"
 
 [Setup]
 AppId={{6E2B7C4A-3F1D-4B8E-9C55-0F4D2A7E1B93}
@@ -35,7 +35,11 @@ Source: "payload\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 Filename: "{win}\notepad.exe"; Parameters: """{app}\install.log"""; Description: "View what was changed"; Flags: postinstall nowait skipifsilent
 
 [UninstallRun]
-Filename: "{cmd}"; Parameters: "/c node ""{app}\install.mjs"" --uninstall --components=dst-ofm,ofm-patch --log=""{tmp}\ofmx-uninstall.log"""; Flags: runhidden waituntilterminated; RunOnceId: "OfmxUninstall"
+Filename: "{cmd}"; Parameters: "/c node ""{app}\install.mjs"" --uninstall --components=@""{app}\components.txt"" --log=""{tmp}\ofmx-uninstall.log"""; Flags: runhidden waituntilterminated; RunOnceId: "OfmxUninstall"
+
+[UninstallDelete]
+Type: files; Name: "{app}\components.txt"
+Type: files; Name: "{app}\install.log"
 
 [Code]
 function NodeAvailable: Boolean;
@@ -65,6 +69,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 var Code: Integer; Params: String;
 begin
   if CurStep <> ssPostInstall then Exit;
+  SaveStringToFile(ExpandConstant('{app}\components.txt'), SelectedComponents, False);
   if SelectedComponents = '' then Exit;
   WizardForm.StatusLabel.Caption := 'Applying changes to dsh-tui...';
   Params := '/c node "' + ExpandConstant('{app}\install.mjs') + '" --components=' + SelectedComponents + ' --log="' + ExpandConstant('{app}\install.log') + '"';

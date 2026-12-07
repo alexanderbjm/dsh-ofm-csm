@@ -14,6 +14,7 @@ const PONYTAIL = ['off', 'lite', 'full', 'ultra']
 const OUTLET_MODES = ['subscription', 'client']
 // Typed in place of an address to remove it ('' already means "leave as is").
 const NONE = /^(none|-)$/i
+const MASK_PREFIX = 'current: '
 
 // Fields are volatile so /settings can edit them live. Config is only a write channel: saved values are pushed to OFM, then cleared again, so the
 // screen always shows OFM's live values and a stale value can never be pushed back later.
@@ -205,14 +206,15 @@ export function apply(ctx, config) {
     ...(extra.options ? { options: extra.options.map(value => ({ value, label: value })) } : {}),
     format: value => String(value ?? current[key]() ?? ''),
   })
-  // Address fields: always show the masked live value, never the typed one; leaving that mask
-  // (or blank) unchanged writes nothing, so a masked label can never replace the real address.
+  // Address fields: always show the masked live value, never the typed one. The mask carries a
+  // prefix no address has, so leaving it (or blank) writes nothing, while typing an address that
+  // equals the mask (the same proxy without its login) still saves.
   const addressField = (key, label, extra) => ({
     path: [key], label, kind: 'text', group: 'exits', ...extra,
-    format: () => String(current[key]() ?? ''),
+    format: () => { const mask = String(current[key]() ?? ''); return mask ? `${MASK_PREFIX}${mask}` : '' },
     parse: text => {
       const value = text.trim()
-      return value === '' || value === String(current[key]() ?? '') ? { kind: 'clear' } : { kind: 'set', value }
+      return value === '' || value.startsWith(MASK_PREFIX.trim()) ? { kind: 'clear' } : { kind: 'set', value }
     },
   })
 

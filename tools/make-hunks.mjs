@@ -6,6 +6,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 const [ofmDir, suffix = '.bak-20261205'] = process.argv.slice(2)
 if (!ofmDir) throw new Error('usage: make-hunks.mjs <ofm-dir> [backup-suffix]')
@@ -50,5 +51,5 @@ for (const file of FILES) {
   out.files[file] = chosen
   console.log(`${file}: ${chosen.length} hunk(s)`)
 }
-fs.writeFileSync(path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..', 'payload', 'ofm-hunks.json'), JSON.stringify(out, null, 1))
+fs.writeFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'payload', 'ofm-hunks.json'), JSON.stringify(out, null, 1))
 console.log('wrote payload/ofm-hunks.json for OFM', out.ofmVersion)

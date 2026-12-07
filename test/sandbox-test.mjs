@@ -2,7 +2,7 @@
 // usage: node test/sandbox-test.mjs [installer-command...]
 //   default runs `node payload/install.mjs`; pass e.g. `dist\OFM-Extras-Setup.exe` checks are separate.
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import crypto from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -23,7 +23,6 @@ function fakeOfm(dir, { corrupt = false } = {}) {
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true })
   fs.copyFileSync(path.join(OFM, 'package.json'), path.join(dir, 'package.json'))
   for (const file of FILES) fs.copyFileSync(path.join(OFM, file + ORIG), path.join(dir, file))
-  if (corrupt) fs.appendFileSync(path.join(dir, 'src/core.js'), '\n// user edit\n'.replace('// user edit', 'x'))
   if (corrupt) { const f = path.join(dir, 'src/core.js'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('Reply with exactly: OK', 'Reply OK')) }
 }
 function profile(home, name, bundles, ofmTarget) {
@@ -88,6 +87,25 @@ assert.match(r.out, /OFM has not run here yet/)
 // re-run changes nothing
 const before = snapshot(); r = run()
 assert.deepEqual(snapshot(), before, 'second install is a no-op'); assert.match(r.out, /already patched/)
+
+if (!EXE) {
+  // A dsh process running on this home: combos must not be written (OFM would overwrite them).
+  const settingsFile = path.join(dshHome, 'our-free-model', 'settings.json')
+  const settingsBefore = fs.readFileSync(settingsFile, 'utf8')
+  fs.writeFileSync(settingsFile, settingsBefore.replace('"combo:fast"', '"combo:fast-old"'))
+  const fakeDsh = spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)', path.join(dshHome, 'profiles', 'dsh-tui')], { stdio: 'ignore' })
+  try {
+    r = run('--components=combos')
+    assert.match(r.out, /combos not written: dsh-tui \/ dsh web is running/)
+    assert.ok(fs.readFileSync(settingsFile, 'utf8').includes('combo:fast-old'), 'settings untouched while dsh runs')
+  } finally { fakeDsh.kill() }
+  fs.writeFileSync(settingsFile, settingsBefore)
+
+  // Uninstall undoes only what was chosen at install: here only combos, so OFM stays patched.
+  const chosen = path.join(box, 'components.txt'); fs.writeFileSync(chosen, 'combos')
+  r = run('--uninstall', `--components=@${chosen}`)
+  for (const f of FILES) assert.equal(hash(path.join(sharedOfm, f)), hash(path.join(OFM, f)), `${f} still patched`)
+}
 
 // uninstall
 r = run('--uninstall'); console.log(r.out)

@@ -7,7 +7,7 @@ Extras for [Our Free Model](https://github.com/Ebony-Vinyl/dsh-our-free-model) (
 ## Install
 
 1. Download **`OFM-Extras-Setup.exe`** from [Releases](../../releases/latest).
-2. Run it (no admin needed). Windows SmartScreen may warn because the exe is unsigned: *More info → Run anyway*.
+2. Close dsh-tui and dsh web, then run it (no admin needed). A running OFM would overwrite the new combos, so setup skips them while dsh is open. Windows SmartScreen may warn because the exe is unsigned: *More info → Run anyway*.
 3. Restart dsh-tui.
 
 Needs: Windows, dsh-tui with OFM 2.9.3, Node.js.
@@ -29,7 +29,7 @@ Each component is a checkbox in the setup.
 
 - OFM is patched only if every change matches 2.9.3 exactly; an edited copy or another version is left untouched and reported.
 - Every changed file is backed up first (`*.ofmx-backup`). Re-running is safe.
-- Uninstall (Windows Settings → Apps) restores OFM's original code and removes dst-ofm. Combos stay.
+- Uninstall (Windows Settings → Apps) undoes only the parts you installed: OFM's original code comes back and dst-ofm is removed. Combos stay.
 - Nothing is sent anywhere; the only download is Bun's official installer, and only if you tick it.
 - After an OFM update the patch is gone: run the setup again.
 
@@ -42,6 +42,7 @@ EAC models: their gateway only answers from mainland China (see OFM issue #989).
 ```
 node tools/make-hunks.mjs <patched-ofm-dir>   # needs the originals beside it as *.bak-20261205
 node test/sandbox-test.mjs                     # end-to-end in a throwaway fake home
+node test/dst-ofm-test.mjs                     # the plugin against a fake OFM API
 ISCC.exe setup.iss                             # Inno Setup 6 -> dist/OFM-Extras-Setup.exe
 ```
 

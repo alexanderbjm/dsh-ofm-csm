@@ -14,7 +14,11 @@ const args = Object.fromEntries(process.argv.slice(2).map(arg => {
   return [key, value]
 }))
 const uninstall = args.uninstall === 'true'
-const components = new Set((args.components ?? ALL.join(',')).split(',').map(s => s.trim()).filter(Boolean))
+// --components=@<file> reads the list saved at install, so uninstall undoes only what was chosen.
+const componentList = args.components?.startsWith('@')
+  ? (fs.existsSync(args.components.slice(1)) ? fs.readFileSync(args.components.slice(1), 'utf8') : 'dst-ofm,ofm-patch')
+  : args.components ?? ALL.join(',')
+const components = new Set(componentList.split(',').map(s => s.trim()).filter(Boolean))
 const BACKUP = '.ofmx-backup'
 const MARKER = '.ofmx-installed'
 
@@ -140,9 +144,27 @@ function removeDstOfm(profile) {
 }
 
 // ── combos ───────────────────────────────────────────────────────────────────
+// Command lines of running processes, read once (Windows).
+let processLines
+function runningProcesses() {
+  processLines ??= execFileSync('powershell', ['-NoProfile', '-Command',
+    'Get-CimInstance Win32_Process | ForEach-Object { "$($_.Name) $($_.CommandLine)" }'], { encoding: 'utf8' }).split(/\r?\n/)
+  return processLines
+}
+// A running OFM saves its in-memory settings back over settings.json, so combos written now would be lost.
+function homeInUse(home) {
+  const needle = home.toLowerCase()
+  const defaultHome = path.join(os.homedir(), '.dsh').toLowerCase()
+  return runningProcesses().some(line => {
+    const lower = line.toLowerCase()
+    return lower.includes(needle) || (needle === defaultHome && lower.startsWith('deepseek harness.exe'))
+  })
+}
+
 function mergeCombos(home) {
   const file = path.join(home, 'our-free-model', 'settings.json')
   if (!fs.existsSync(file)) { log(`  - ${home}: OFM has not run here yet; start dsh-tui once, then re-run setup for combos`); return }
+  if (homeInUse(home)) { fail(`combos not written: dsh-tui / dsh web is running on ${home}. Close it, then run setup again`); return }
   const settings = readJson(file)
   const ours = readJson(path.join(HERE, 'combos.json'))
   const ids = new Set(ours.map(combo => combo.id))
