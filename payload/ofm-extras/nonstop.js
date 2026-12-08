@@ -1,10 +1,10 @@
-// dst-nonstop: when the model a turn is using stops (rate limit, quota, lane lock, provider error,
+// auto-switch: when the model a turn is using stops (rate limit, quota, lane lock, provider error,
 // empty or cut-off reply), switch to a /model entry labelled "● ready" and retry the same step.
 // If nothing is ready it waits, re-checks and retries; it never ends the turn on its own.
 //
 // Hooks (dsh agent loop): `agent/request-error` decides retry vs fail after a failed request, and
 // `agent/request` resolves the route of every request, including the retried one. Both listeners
-// are prepended, so they wrap llm-retry and the TUI's /model pin and see the final answers.
+// are prepended, so they wrap llm-retry and the model picker's pin and see the final answers.
 
 export const PROVIDER = 'our-free-model'
 export const READY = '● ready' // the label the OFM ready-indicator patch puts first in /model
@@ -20,7 +20,7 @@ const same = (a, b) => a?.provider === b?.provider && a?.model === b?.model
 export async function readyRoutes(llm, seen = {}) {
   const models = await Promise.resolve(llm?.listModels(PROVIDER)).catch(() => [])
   seen.listed = models?.length ?? 0
-  // dst 2026-12-07: ranked chains first (they walk to the next model themselves), recommended-free first
+  // Ranked chains first (they walk to the next model themselves), recommended-free first
   // of all; then single models in /model order. Without this a 1.7B model could be picked just for being listed first.
   const rank = id => id === 'combo:recommended-free' ? 0 : id.startsWith('combo:') ? 1 : 2
   // Fresh "● ready" first; then models that are not known to be out ("○ worked 9h ago", "? untested",
@@ -58,7 +58,7 @@ export function installNonstop(ctx, { llm, notice, waitMs = WAIT_MS, enabled = (
     log.unshift({ at: new Date().toLocaleTimeString(), ...entry })
     log.length = Math.min(log.length, 10)
     onRecord?.(log[0])
-    ctx.logger.info(`dst-nonstop: ${entry.to ? `switched ${entry.from} → ${entry.to}` : entry.note} (${entry.why})`)
+    ctx.logger.info(`ofm-extras auto-switch: ${entry.to ? `switched ${entry.from} → ${entry.to}` : entry.note} (${entry.why})`)
   }
 
   ctx.on('agent/request', async (payload, next) => {

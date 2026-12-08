@@ -1,5 +1,6 @@
-// OFM Extras installer: adds dst-ofm, patches OFM 2.9.3, merges ranked combos, checks Bun.
-// usage: node install.mjs [--uninstall] [--components=dst-ofm,ofm-patch,combos,bun] [--log=<file>]
+// OFM Extras installer for DeepSeek Harness web: adds the ofm-extras plugin, patches OFM 2.9.3,
+// merges ranked combos, checks Bun.
+// usage: node install.mjs [--uninstall] [--components=ofm-extras,ofm-patch,combos,bun] [--log=<file>]
 // Safe to re-run. Every touched file gets a one-time *.ofmx-backup copy first.
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -8,7 +9,9 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
-const ALL = ['dst-ofm', 'ofm-patch', 'combos', 'bun']
+const ALL = ['ofm-extras', 'ofm-patch', 'combos', 'bun']
+const PLUGIN = 'ofm-extras'
+const LEGACY = 'dst-ofm' // the plugin's name up to 1.1; still removed on uninstall
 const args = Object.fromEntries(process.argv.slice(2).map(arg => {
   const [key, value = 'true'] = arg.replace(/^--/, '').split('=')
   return [key, value]
@@ -16,9 +19,9 @@ const args = Object.fromEntries(process.argv.slice(2).map(arg => {
 const uninstall = args.uninstall === 'true'
 // --components=@<file> reads the list saved at install, so uninstall undoes only what was chosen.
 const componentList = args.components?.startsWith('@')
-  ? (fs.existsSync(args.components.slice(1)) ? fs.readFileSync(args.components.slice(1), 'utf8') : 'dst-ofm,ofm-patch')
+  ? (fs.existsSync(args.components.slice(1)) ? fs.readFileSync(args.components.slice(1), 'utf8') : 'ofm-extras,ofm-patch')
   : args.components ?? ALL.join(',')
-const components = new Set(componentList.split(',').map(s => s.trim()).filter(Boolean))
+const components = new Set(componentList.split(',').map(s => s.trim()).filter(Boolean).map(c => c === LEGACY ? PLUGIN : c))
 const BACKUP = '.ofmx-backup'
 const MARKER = '.ofmx-installed'
 
@@ -52,7 +55,7 @@ function realDir(p) {
 function homes() {
   const roots = process.env.OFMX_HOME_ROOTS
     ? process.env.OFMX_HOME_ROOTS.split(';')
-    : [process.env.DSH_HOME, path.join(os.homedir(), '.dsh'), path.join(os.homedir(), '.dst', 'home')]
+    : [process.env.DSH_HOME, path.join(os.homedir(), '.dsh')]
   const seen = new Map()
   for (const root of roots.filter(Boolean)) {
     const real = realDir(root)
@@ -94,53 +97,58 @@ function patchOfm(ofmDir, reverse) {
   log(planned.length ? `  ✓ ${reverse ? 'restored' : 'patched'} ${planned.map(([f]) => path.relative(ofmDir, f)).join(', ')}` : `  ✓ already ${reverse ? 'original' : 'patched'}`)
 }
 
-// ── dst-ofm plugin ───────────────────────────────────────────────────────────
-function installDstOfm(profile) {
+// ── ofm-extras plugin (web profiles only) ────────────────────────────────────
+function installPlugin(profile) {
   const pkgFile = path.join(profile, 'package.json')
   const pkg = readJson(pkgFile)
   const bundles = pkg.dsh?.profile?.bundles
-  if (!Array.isArray(bundles) || !bundles.includes('@deepseek-harness-tui/dsh-tui') || !bundles.includes('dsh-our-free-model')) return false
-  const dest = path.join(profile, 'vendor', 'dst-ofm')
+  if (!Array.isArray(bundles) || !bundles.includes('@deepseek-ai/dsh-web-app') || !bundles.includes('dsh-our-free-model')) return false
+  const dest = path.join(profile, 'vendor', PLUGIN)
   fs.mkdirSync(dest, { recursive: true })
   for (const file of ['index.js', 'nonstop.js', 'usage.js', 'package.json', 'cordis.patch.yml']) {
     const target = path.join(dest, file)
-    const source = fs.readFileSync(path.join(HERE, 'dst-ofm', file))
+    const source = fs.readFileSync(path.join(HERE, PLUGIN, file))
     if (fs.existsSync(target) && !fs.readFileSync(target).equals(source)) backupOnce(target)
     fs.writeFileSync(target, source)
   }
   fs.writeFileSync(path.join(dest, MARKER), 'installed by OFM Extras\n')
   const link = `link:${dest.replace(/\\/g, '/')}`
-  if (pkg.dependencies?.['dst-ofm'] !== link || !bundles.includes('dst-ofm')) {
+  if (pkg.dependencies?.[PLUGIN] !== link || !bundles.includes(PLUGIN)) {
     backupOnce(pkgFile)
-    pkg.dependencies = { ...pkg.dependencies, 'dst-ofm': link }
-    if (!bundles.includes('dst-ofm')) bundles.push('dst-ofm')
+    pkg.dependencies = { ...pkg.dependencies, [PLUGIN]: link }
+    if (!bundles.includes(PLUGIN)) bundles.push(PLUGIN)
     writeJson(pkgFile, pkg)
   }
-  const junction = path.join(profile, 'node_modules', 'dst-ofm')
+  const junction = path.join(profile, 'node_modules', PLUGIN)
   if (realDir(junction)?.toLowerCase() !== realDir(dest).toLowerCase()) {
     if (isLink(junction)) fs.unlinkSync(junction)
     else if (exists(junction)) fs.renameSync(junction, junction + BACKUP)
     fs.symlinkSync(dest, junction, 'junction')
   }
-  log(`  ✓ dst-ofm installed in ${path.basename(profile)}`)
+  log(`  ✓ ${PLUGIN} installed in ${path.basename(profile)}`)
   return true
 }
-function removeDstOfm(profile) {
-  const pkgFile = path.join(profile, 'package.json')
-  const pkg = readJson(pkgFile)
-  const bundles = pkg.dsh?.profile?.bundles ?? []
-  const dest = path.join(profile, 'vendor', 'dst-ofm')
-  const ours = fs.existsSync(path.join(dest, MARKER))
-  if (!ours && !bundles.includes('dst-ofm')) return false
-  if (!ours) { log(`  - ${path.basename(profile)}: dst-ofm was not installed by OFM Extras; left alone`); return true }
-  if (pkg.dependencies?.['dst-ofm']) delete pkg.dependencies['dst-ofm']
-  if (bundles.includes('dst-ofm')) bundles.splice(bundles.indexOf('dst-ofm'), 1)
-  writeJson(pkgFile, pkg)
-  const junction = path.join(profile, 'node_modules', 'dst-ofm')
-  if (isLink(junction)) fs.unlinkSync(junction)
-  fs.rmSync(dest, { recursive: true, force: true })
-  log(`  ✓ dst-ofm removed from ${path.basename(profile)}`)
-  return true
+// Removes the plugin under its current or legacy name, but only a copy this installer put there.
+function removePlugin(profile) {
+  let touched = false
+  for (const id of [PLUGIN, LEGACY]) {
+    const pkgFile = path.join(profile, 'package.json')
+    const pkg = readJson(pkgFile)
+    const bundles = pkg.dsh?.profile?.bundles ?? []
+    const dest = path.join(profile, 'vendor', id)
+    const ours = fs.existsSync(path.join(dest, MARKER))
+    if (!ours && !bundles.includes(id)) continue
+    touched = true
+    if (!ours) { log(`  - ${path.basename(profile)}: ${id} was not installed by OFM Extras; left alone`); continue }
+    if (pkg.dependencies?.[id]) delete pkg.dependencies[id]
+    if (bundles.includes(id)) bundles.splice(bundles.indexOf(id), 1)
+    writeJson(pkgFile, pkg)
+    const junction = path.join(profile, 'node_modules', id)
+    if (isLink(junction)) fs.unlinkSync(junction)
+    fs.rmSync(dest, { recursive: true, force: true })
+    log(`  ✓ ${id} removed from ${path.basename(profile)}`)
+  }
+  return touched
 }
 
 // ── combos ───────────────────────────────────────────────────────────────────
@@ -163,8 +171,8 @@ function homeInUse(home) {
 
 function mergeCombos(home) {
   const file = path.join(home, 'our-free-model', 'settings.json')
-  if (!fs.existsSync(file)) { log(`  - ${home}: OFM has not run here yet; start dsh-tui once, then re-run setup for combos`); return }
-  if (homeInUse(home)) { fail(`combos not written: dsh-tui / dsh web is running on ${home}. Close it, then run setup again`); return }
+  if (!fs.existsSync(file)) { log(`  - ${home}: OFM has not run here yet; start DeepSeek Harness web once, then re-run setup for combos`); return }
+  if (homeInUse(home)) { fail(`combos not written: DeepSeek Harness is running on ${home}. Close it, then run setup again`); return }
   const settings = readJson(file)
   const ours = readJson(path.join(HERE, 'combos.json'))
   const ids = new Set(ours.map(combo => combo.id))
@@ -199,9 +207,9 @@ function step(name, run) { try { run() } catch (error) { fail(`${name}: ${error.
 
 log(`OFM Extras ${uninstall ? 'uninstall' : 'install'} (${[...components].join(', ')})`)
 const found = homes()
-if (found.length === 0) fail('no DeepSeek Harness home found (~/.dsh or ~/.dst/home). Install dsh-tui first.')
+if (found.length === 0) fail('no DeepSeek Harness home found (%DSH_HOME% or ~/.dsh). Install DeepSeek Harness and run `dsh web` once first.')
 const patched = new Set()
-let dstOfmTargets = 0
+let pluginTargets = 0
 for (const home of found) {
   log(`\n${home}`)
   for (const profile of profiles(home)) {
@@ -211,13 +219,13 @@ for (const home of found) {
       log(` OFM ${ofm}`)
       step('OFM patch', () => patchOfm(ofm, uninstall))
     }
-    if (components.has('dst-ofm')) step(`dst-ofm (${path.basename(profile)})`, () => { if (uninstall ? removeDstOfm(profile) : installDstOfm(profile)) dstOfmTargets++ })
+    if (components.has(PLUGIN)) step(`${PLUGIN} (${path.basename(profile)})`, () => { if (uninstall ? removePlugin(profile) : installPlugin(profile)) pluginTargets++ })
   }
   if (components.has('combos') && !uninstall) step('combos', () => mergeCombos(home))
 }
-if (components.has('dst-ofm') && !uninstall && dstOfmTargets === 0 && found.length) log('\n - no dsh-tui profile with OFM found; dst-ofm not installed')
+if (components.has(PLUGIN) && !uninstall && pluginTargets === 0 && found.length) log(`\n - no web profile with OFM found; ${PLUGIN} not installed`)
 if (components.has('ofm-patch') && patched.size === 0 && found.length) log(' - no OFM install found')
 if (components.has('bun') && !uninstall) { log('\nBun'); step('Bun', ensureBun) }
-log(failures ? `\nDone with ${failures} problem(s). Nothing half-applied: each failed part was left as it was.` : '\nDone. Restart dsh-tui / dst to load the changes.')
+log(failures ? `\nDone with ${failures} problem(s). Nothing half-applied: each failed part was left as it was.` : '\nDone. Restart DeepSeek Harness web (dsh web) to load the changes.')
 if (args.log) fs.writeFileSync(args.log, lines.join('\r\n') + '\r\n')
 process.exitCode = failures ? 1 : 0

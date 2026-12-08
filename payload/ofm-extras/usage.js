@@ -1,4 +1,4 @@
-// /ofm usage: every Our Free Model request this dst has made, all sessions combined
+// /ofm usage: every Our Free Model request made through this Harness, all sessions combined
 // (OFM's own /stats; it keeps 120 days).
 
 const n = v => Number(v) || 0
@@ -32,16 +32,4 @@ export function formatUsage(stats, savings = '', now = new Date()) {
     ...top.slice(0, 12).map(m => `${String(m.model).slice(0, width).padEnd(width)}  ${fmt(m.tokens).padStart(7)}  ${String(n(m.calls)).padStart(5)}  ${pct(n(m.failed), n(m.calls))}`),
     ...(top.length > 12 ? [`… ${top.length - 12} more models`] : []),
   ].join('\n')
-}
-
-/** The status bar cell (max 32 cells) and its hover line. */
-export function usageBar(stats, now = new Date()) {
-  const models = stats?.models ?? []
-  const total = models.reduce((t, m) => t + n(m.input) + n(m.output) + n(m.reasoning), 0)
-  const today = (stats?.days ?? []).find(d => d.day === localDay(now))
-  const requests = n(stats?.requests)
-  return {
-    text: `OFM ${fmt(n(today?.total))} today · ${fmt(total)}`,
-    detail: `Our Free Model, all sessions: ${fmt(n(today?.total))} tokens today, ${fmt(total)} since ${stats?.days?.[0]?.day ?? '-'}; ${requests} requests, ${pct(n(stats?.requestFailures), requests)} failed. /ofm usage for the full list`,
-  }
 }

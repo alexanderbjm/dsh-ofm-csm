@@ -1,7 +1,7 @@
 [
  {
   "id": "combo:recommended-free",
-  "name": "推荐免费组 (ranked)",
+  "name": "Recommended free (ranked)",
   "models": [
    "deepseek-v4.1-flash-free",
    "baidu/ernie-5.5-flash-preview:free",

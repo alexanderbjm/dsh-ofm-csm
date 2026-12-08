@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="300" viewBox="0 0 960 300" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <title>How auto-switch keeps a turn going</title>
+  <rect width="960" height="300" rx="14" fill="#161618"/>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#8a8f98"/></marker>
+  </defs>
+  <g font-size="15" fill="#e8e8ea">
+    <rect x="24" y="40" width="190" height="86" rx="10" fill="#26262a" stroke="#3a3a40"/>
+    <text x="119" y="74" text-anchor="middle" font-weight="600">Turn runs on</text>
+    <text x="119" y="98" text-anchor="middle" fill="#9aa0a8">model A</text>
+
+    <rect x="262" y="40" width="200" height="86" rx="10" fill="#2a1f1f" stroke="#6b3434"/>
+    <text x="362" y="74" text-anchor="middle" font-weight="600">A stops</text>
+    <text x="362" y="98" text-anchor="middle" fill="#d9a0a0" font-size="13">429 · lane lock · error · empty</text>
+
+    <rect x="510" y="40" width="210" height="86" rx="10" fill="#1d2433" stroke="#35507e"/>
+    <text x="615" y="68" text-anchor="middle" font-weight="600">Pick a ● ready model</text>
+    <text x="615" y="92" text-anchor="middle" fill="#9db6e0" font-size="13">combo:recommended-free first,</text>
+    <text x="615" y="110" text-anchor="middle" fill="#9db6e0" font-size="13">then other combos, then models</text>
+
+    <rect x="768" y="40" width="168" height="86" rx="10" fill="#1d2a22" stroke="#3a6b4c"/>
+    <text x="852" y="74" text-anchor="middle" font-weight="600">Same step retried</text>
+    <text x="852" y="98" text-anchor="middle" fill="#9fd3b0" font-size="13">the turn continues</text>
+
+    <rect x="510" y="186" width="210" height="80" rx="10" fill="#26262a" stroke="#3a3a40"/>
+    <text x="615" y="218" text-anchor="middle" font-weight="600">Nothing ready?</text>
+    <text x="615" y="242" text-anchor="middle" fill="#9aa0a8" font-size="13">wait 60 s, then every model again</text>
+  </g>
+  <g stroke="#8a8f98" stroke-width="2" fill="none" marker-end="url(#a)">
+    <path d="M214 83H258"/>
+    <path d="M462 83H506"/>
+    <path d="M720 83H764"/>
+    <path d="M615 126V182"/>
+    <path d="M720 226H744V112H724"/>
+  </g>
+  <text x="24" y="284" font-size="12" fill="#6f747c">The session gets the Harness's usual "model changed" notice. A model you pick yourself always wins.</text>
+</svg>

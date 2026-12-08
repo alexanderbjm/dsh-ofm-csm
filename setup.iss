@@ -1,9 +1,9 @@
-; OFM Extras for dsh-tui: Inno Setup 6 script. Build: ISCC.exe setup.iss -> dist\OFM-Extras-Setup.exe
-#define AppVersion "1.1.0"
+; OFM Extras for DeepSeek Harness web: Inno Setup 6 script. Build: ISCC.exe setup.iss -> dist\OFM-Extras-Setup.exe
+#define AppVersion "2.0.0"
 
 [Setup]
 AppId={{6E2B7C4A-3F1D-4B8E-9C55-0F4D2A7E1B93}
-AppName=OFM Extras for dsh-tui
+AppName=OFM Extras for DeepSeek Harness
 AppVersion={#AppVersion}
 AppPublisher=OFM Extras
 DefaultDirName={localappdata}\OFM Extras
@@ -15,7 +15,7 @@ OutputBaseFilename=OFM-Extras-Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
-UninstallDisplayName=OFM Extras for dsh-tui
+UninstallDisplayName=OFM Extras for DeepSeek Harness
 InfoBeforeFile=payload\README.txt
 
 [Types]
@@ -23,10 +23,14 @@ Name: "full"; Description: "Everything (recommended)"
 Name: "custom"; Description: "Choose components"; Flags: iscustom
 
 [Components]
-Name: "dstofm"; Description: "dst-ofm plugin: auto-switch, usage bar, exit-IP settings, /ofm status | usage | test"; Types: full
-Name: "ofmpatch"; Description: "OFM patch: live ready labels in /model, combos skip models that are out, Kilo key"; Types: full
+Name: "plugin"; Description: "ofm-extras plugin: auto-switch, free-lane auto-unlock, /ofm status | usage | test | combos | unlock"; Types: full
+Name: "ofmpatch"; Description: "OFM patch: live ready labels in the model picker, combos skip models that are out, Kilo key"; Types: full
 Name: "combos"; Description: "Ranked model combos (recommended, long-context, vision, fast)"; Types: full
 Name: "bun"; Description: "Install Bun if it is missing (downloads from bun.sh)"; Types: full
+
+[InstallDelete]
+; the plugin folder was called dst-ofm up to 1.1
+Type: filesandordirs; Name: "{app}\dst-ofm"
 
 [Files]
 Source: "payload\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
@@ -52,13 +56,13 @@ function InitializeSetup: Boolean;
 begin
   Result := NodeAvailable;
   if not Result then
-    SuppressibleMsgBox('Node.js was not found. dsh-tui needs Node.js, so install dsh-tui (and Node.js) first, then run this setup again.', mbCriticalError, MB_OK, IDOK);
+    SuppressibleMsgBox('Node.js was not found. DeepSeek Harness needs Node.js: install DeepSeek Harness (and Node.js) first, then run this setup again.', mbCriticalError, MB_OK, IDOK);
 end;
 
 function SelectedComponents: String;
 begin
   Result := '';
-  if WizardIsComponentSelected('dstofm') then Result := Result + 'dst-ofm,';
+  if WizardIsComponentSelected('plugin') then Result := Result + 'ofm-extras,';
   if WizardIsComponentSelected('ofmpatch') then Result := Result + 'ofm-patch,';
   if WizardIsComponentSelected('combos') then Result := Result + 'combos,';
   if WizardIsComponentSelected('bun') then Result := Result + 'bun,';
@@ -71,7 +75,7 @@ begin
   if CurStep <> ssPostInstall then Exit;
   SaveStringToFile(ExpandConstant('{app}\components.txt'), SelectedComponents, False);
   if SelectedComponents = '' then Exit;
-  WizardForm.StatusLabel.Caption := 'Applying changes to dsh-tui...';
+  WizardForm.StatusLabel.Caption := 'Applying changes to DeepSeek Harness...';
   Params := '/c node "' + ExpandConstant('{app}\install.mjs') + '" --components=' + SelectedComponents + ' --log="' + ExpandConstant('{app}\install.log') + '"';
   if not Exec(ExpandConstant('{cmd}'), Params, '', SW_HIDE, ewWaitUntilTerminated, Code) then
     SuppressibleMsgBox('Could not start the installer step (node).', mbError, MB_OK, IDOK)

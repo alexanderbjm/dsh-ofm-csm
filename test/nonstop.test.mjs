@@ -1,7 +1,7 @@
 ﻿// node --test nonstop.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { installNonstop } from '../payload/dst-ofm/nonstop.js'
+import { installNonstop } from '../payload/ofm-extras/nonstop.js'
 
 // Cordis-like bus: one list per event, prepend = unshift, waterfall runs outermost-first.
 function bus() {

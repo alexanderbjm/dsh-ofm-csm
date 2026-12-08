@@ -1,7 +1,7 @@
 // node --test usage.test.mjs
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { formatUsage, fmt } from '../payload/dst-ofm/usage.js'
+import { formatUsage, fmt } from '../payload/ofm-extras/usage.js'
 
 test('fmt', () => {
   assert.deepEqual([fmt(950), fmt(1500), fmt(2_500_000), fmt(3_210_000_000)], ['950', '1.5K', '2.5M', '3.21B'])
@@ -31,14 +31,4 @@ test('totals, today, 7 days, top models by tokens', () => {
 
 test('no data yet', () => {
   assert.match(formatUsage({}), /no data yet/)
-})
-
-test('status bar cell fits 32 cells and names today and the total', async () => {
-  const { usageBar } = await import('../payload/dst-ofm/usage.js')
-  const bar = usageBar({ requests: 4, requestFailures: 1, days: [{ day: '2026-11-01', total: 9 }, { day: '2026-12-07', total: 2_200_000 }],
-    models: [{ input: 15_000_000, output: 400_000, reasoning: 0 }] }, new Date(2026, 11, 7, 9))
-  assert.equal(bar.text, 'OFM 2.2M today · 15.4M')
-  assert.ok(bar.text.length <= 32)
-  assert.match(bar.detail, /since 2026-11-01; 4 requests, 25% failed/)
-  assert.equal(usageBar({}).text, 'OFM 0 today · 0')
 })
