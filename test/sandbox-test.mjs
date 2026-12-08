@@ -10,10 +10,10 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
-// A patched OFM 2.9.3 with the untouched originals beside it as <file>.bak-20261205 (see tools/make-hunks.mjs).
+// A patched OFM 2.9.3 with the untouched originals beside it as <file>.bak-20261205 or .bak-20261207 (see tools/make-hunks.mjs).
 const OFM = process.env.OFMX_SOURCE_OFM ?? path.join(os.homedir(), '.dst', 'home', 'profiles', 'dsh-tui', 'node_modules', 'dsh-our-free-model')
-const ORIG = '.bak-20261205'
-const FILES = ['index.js', 'src/adapter.js', 'src/core.js']
+const FILES = ['index.js', 'src/adapter.js', 'src/core.js', 'src/kilo.js', 'src/model-test.js']
+const orig = file => ['.bak-20261205', '.bak-20261207'].map(s => path.join(OFM, file + s)).find(p => fs.existsSync(p))
 const hash = file => crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex')
 
 const box = fs.mkdtempSync(path.join(os.tmpdir(), 'ofmx-'))
@@ -22,7 +22,7 @@ const dshHome = path.join(box, 'home-dsh'), dstHome = path.join(box, 'home-dst')
 function fakeOfm(dir, { corrupt = false } = {}) {
   fs.mkdirSync(path.join(dir, 'src'), { recursive: true })
   fs.copyFileSync(path.join(OFM, 'package.json'), path.join(dir, 'package.json'))
-  for (const file of FILES) fs.copyFileSync(path.join(OFM, file + ORIG), path.join(dir, file))
+  for (const file of FILES) fs.copyFileSync(orig(file), path.join(dir, file))
   if (corrupt) { const f = path.join(dir, 'src/core.js'); fs.writeFileSync(f, fs.readFileSync(f, 'utf8').replace('Reply with exactly: OK', 'Reply OK')) }
 }
 function profile(home, name, bundles, ofmTarget) {
@@ -109,7 +109,7 @@ if (!EXE) {
 
 // uninstall
 r = run('--uninstall'); console.log(r.out)
-for (const f of FILES) assert.equal(hash(path.join(sharedOfm, f)), hash(path.join(OFM, f + ORIG)), `${f} restored to original`)
+for (const f of FILES) assert.equal(hash(path.join(sharedOfm, f)), hash(orig(f)), `${f} restored to original`)
 const after = JSON.parse(fs.readFileSync(path.join(tui, 'package.json'), 'utf8'))
 assert.ok(!after.dsh.profile.bundles.includes('dst-ofm') && !after.dependencies['dst-ofm'], 'dst-ofm unwired')
 assert.ok(!fs.existsSync(path.join(tui, 'node_modules', 'dst-ofm')) && !fs.existsSync(path.join(tui, 'vendor', 'dst-ofm')), 'dst-ofm files gone')

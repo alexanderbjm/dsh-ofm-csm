@@ -1,5 +1,5 @@
 // Build payload/ofm-hunks.json from original vs patched OFM files.
-// usage: node tools/make-hunks.mjs <ofm-dir> [backup-suffix]
+// usage: node tools/make-hunks.mjs <ofm-dir> [backup-suffix ...]   (first backup that exists per file = its original)
 // Each hunk carries enough context that its old text is unique in the original
 // and its new text unique in the patched file, so the installer can apply or
 // reverse it by exact match.
@@ -8,9 +8,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const [ofmDir, suffix = '.bak-20261205'] = process.argv.slice(2)
+const [ofmDir, ...given] = process.argv.slice(2)
+const suffixes = given.length ? given : ['.bak-20261205', '.bak-20261207']
 if (!ofmDir) throw new Error('usage: make-hunks.mjs <ofm-dir> [backup-suffix]')
-const FILES = ['index.js', 'src/adapter.js', 'src/core.js']
+const FILES = ['index.js', 'src/adapter.js', 'src/core.js', 'src/kilo.js', 'src/model-test.js']
 const count = (text, part) => text.split(part).length - 1
 
 function hunksFor(original, patched, context) {
@@ -35,7 +36,8 @@ function hunksFor(original, patched, context) {
 const out = { ofmVersion: JSON.parse(fs.readFileSync(path.join(ofmDir, 'package.json'), 'utf8')).version, files: {} }
 for (const file of FILES) {
   const patchedPath = path.join(ofmDir, file)
-  const originalPath = patchedPath + suffix
+  const originalPath = suffixes.map(s => patchedPath + s).find(p => fs.existsSync(p))
+  if (!originalPath) throw new Error(`: no original ()`)
   const original = fs.readFileSync(originalPath, 'utf8')
   const patched = fs.readFileSync(patchedPath, 'utf8')
   let chosen

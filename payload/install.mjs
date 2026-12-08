@@ -102,7 +102,7 @@ function installDstOfm(profile) {
   if (!Array.isArray(bundles) || !bundles.includes('@deepseek-harness-tui/dsh-tui') || !bundles.includes('dsh-our-free-model')) return false
   const dest = path.join(profile, 'vendor', 'dst-ofm')
   fs.mkdirSync(dest, { recursive: true })
-  for (const file of ['index.js', 'package.json', 'cordis.patch.yml']) {
+  for (const file of ['index.js', 'nonstop.js', 'usage.js', 'package.json', 'cordis.patch.yml']) {
     const target = path.join(dest, file)
     const source = fs.readFileSync(path.join(HERE, 'dst-ofm', file))
     if (fs.existsSync(target) && !fs.readFileSync(target).equals(source)) backupOnce(target)

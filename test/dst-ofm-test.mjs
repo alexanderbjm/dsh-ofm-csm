@@ -13,6 +13,7 @@ fs.mkdirSync(stub, { recursive: true })
 fs.writeFileSync(path.join(stub, 'package.json'), '{"name":"@deepseek-ai/schemastery","type":"module","main":"index.js"}')
 fs.writeFileSync(path.join(stub, 'index.js'), 'const s = new Proxy(() => s, { get: () => s, apply: () => s }); export default s\n')
 fs.copyFileSync(path.join(ROOT, 'payload', 'dst-ofm', 'index.js'), path.join(box, 'plugin.mjs'))
+for (const file of ['nonstop.js', 'usage.js']) fs.copyFileSync(path.join(ROOT, 'payload', 'dst-ofm', file), path.join(box, file))
 const mod = await import(pathToFileURL(path.join(box, 'plugin.mjs')))
 
 // ── fake OFM ─────────────────────────────────────────────────────────────────

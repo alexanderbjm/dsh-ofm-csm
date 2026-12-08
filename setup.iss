@@ -1,5 +1,5 @@
 ; OFM Extras for dsh-tui: Inno Setup 6 script. Build: ISCC.exe setup.iss -> dist\OFM-Extras-Setup.exe
-#define AppVersion "1.0.1"
+#define AppVersion "1.1.0"
 
 [Setup]
 AppId={{6E2B7C4A-3F1D-4B8E-9C55-0F4D2A7E1B93}
@@ -23,8 +23,8 @@ Name: "full"; Description: "Everything (recommended)"
 Name: "custom"; Description: "Choose components"; Flags: iscustom
 
 [Components]
-Name: "dstofm"; Description: "dst-ofm plugin: exit-IP settings, /ofm status, /ofm test with real prompts"; Types: full
-Name: "ofmpatch"; Description: "OFM patch: ready labels in /model, real-prompt model tests"; Types: full
+Name: "dstofm"; Description: "dst-ofm plugin: auto-switch, usage bar, exit-IP settings, /ofm status | usage | test"; Types: full
+Name: "ofmpatch"; Description: "OFM patch: live ready labels in /model, combos skip models that are out, Kilo key"; Types: full
 Name: "combos"; Description: "Ranked model combos (recommended, long-context, vision, fast)"; Types: full
 Name: "bun"; Description: "Install Bun if it is missing (downloads from bun.sh)"; Types: full
 
